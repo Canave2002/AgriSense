@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "955130355205",
+    "firebase_url": "https://agrisense-496aa-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "agrisense-496aa",
+    "storage_bucket": "agrisense-496aa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:955130355205:android:9e9b1b89bae3deac11466c",
+        "android_client_info": {
+          "package_name": "com.elena.agrisense"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDH80AMpa2AQmj36RNn2oXryGW-wxvaxTY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Farm Monitoring | AgriSense</title>
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.5.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.5.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.5.0/firebase-database-compat.js"></script>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body{background:#e8f5e9;}
+.app-container{display:flex;height:100vh;}
+.sidebar{width:260px;background:linear-gradient(180deg,#1e5631,#2ecc71);color:white;display:flex;flex-direction:column;padding:25px 20px;}
+.sidebar-header{font-size:26px;font-weight:bold;margin-bottom:40px;text-align:center;}
+.sidebar-menu{flex:1;}
+.menu-item{padding:15px 18px;border-radius:12px;margin-bottom:10px;display:flex;align-items:center;gap:12px;text-decoration:none;color:white;}
+.menu-item:hover{background:rgba(255,255,255,0.2);}
+.menu-item.active{background:rgba(255,255,255,0.3);}
+.account-card{display:flex;align-items:center;gap:12px;margin-top:20px;margin-bottom:15px;text-decoration:none;color:white;}
+.account-card img{width:40px;height:40px;border-radius:50%;object-fit:cover;}
+.account-name{font-size:16px;max-width:150px;overflow:hidden;text-overflow:ellipsis;}
+.logout-btn{padding:15px;border-radius:12px;border:none;font-weight:bold;background:white;color:#1e5631;cursor:pointer;}
+.logout-btn:hover{background:#ff4d4d;color:white;}
+.main-content{flex:1;padding:40px;overflow:auto;}
+.dashboard-title{font-size:28px;font-weight:bold;margin-bottom:25px;color:#1e5631;display:flex;align-items:center;gap:10px;}
+.override-btn{margin-bottom:20px;padding:12px 18px;background:#ff6b6b;color:white;font-weight:bold;border:none;border-radius:12px;cursor:pointer;}
+.override-btn.active{background:#e74c3c;}
+.monitor-grid{display:flex;flex-wrap:wrap;gap:20px;justify-content:flex-start;}
+.monitor-card{ flex: 0 1 320px;max-width: 400px; background:#ffffff; padding:20px; border-radius:20px; box-shadow:0 10px 25px rgba(0,0,0,0.12); display:flex;flex-direction:column;}
+.monitor-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;}
+.monitor-title{font-size:18px;font-weight:600;color:#1e5631;display:flex;align-items:center;gap:8px;}
+.metric{display:flex;justify-content:space-between;margin:12px 0;font-size:14px;}
+.metric-value{font-weight:bold;color:#1e5631;}
+.last-update{margin-top:12px;font-size:12px;color:#888;}
+.water-btn{margin-top:15px;padding:10px 15px;background:#2ecc71;color:white;font-weight:bold;border:none;border-radius:12px;cursor:pointer;}
+.water-btn.active{background:#3498db;}
+</style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCNuLQ-axS1vJPSpRNl9kkzAvdwSjtrHCM",
+  authDomain: "agrisense-496aa.firebaseapp.com",
+  projectId: "agrisense-496aa",
+  databaseURL: "https://agrisense-496aa-default-rtdb.firebaseio.com"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+/* SIDEBAR */
+function Sidebar(){
+  const [userName,setUserName]=React.useState(localStorage.getItem("userName") || "");
+  const [userAvatar,setUserAvatar]=React.useState(localStorage.getItem("profilePic") || "https://via.placeholder.com/40");
+
+  React.useEffect(()=>{
+    const unsubscribe = auth.onAuthStateChanged(user=>{
+      if(user){
+        const savedName = localStorage.getItem("userName") || user.displayName || user.email.split("@")[0];
+        const savedAvatar = localStorage.getItem("profilePic") || user.photoURL || "https://via.placeholder.com/40";
+        setUserName(savedName);
+        setUserAvatar(savedAvatar);
+      }else{
+        window.location.href="login.html";
+      }
+    });
+    return ()=>unsubscribe();
+  },[]);
+
+  const handleLogout=()=>{
+    if(confirm("Are you sure you want to logout?")){
+      auth.signOut().then(()=>window.location.href="login.html");
+    }
+  };
+
+  return(
+    <div className="sidebar">
+      <div className="sidebar-header">AGRISENSE</div>
+      <div className="sidebar-menu">
+        <a href="index.html" className="menu-item"><i className="fas fa-chart-line"></i> Dashboard</a>
+        <a href="farm_monitoring.html" className="menu-item active"><i className="fas fa-seedling"></i> Farm Monitoring</a>
+        <a href="add_device.html" className="menu-item"><i className="fas fa-plus-square"></i> Device Management</a>
+        <a href="report_logs.html" className="menu-item"><i className="fas fa-file-alt"></i> Report Logs</a>
+        <a href="account.html" className="menu-item"><i className="fas fa-user"></i> Account</a>
+      </div>
+      <a href="account.html" className="account-card">
+        <img src={userAvatar}/>
+        <div className="account-name">{userName}</div>
+      </a>
+      <button className="logout-btn" onClick={handleLogout}>
+        <i className="fas fa-sign-out-alt"></i> Logout
+      </button>
+    </div>
+  );
+}
+
+/* MAIN CONTENT */
+function MainContent(){
+  const [devices,setDevices]=React.useState([]);
+  const [moistureData,setMoistureData]=React.useState({});
+  const [watering,setWatering]=React.useState({});
+  const wateringRef=React.useRef({});
+  const overrideRef=React.useRef(false);
+
+  React.useEffect(()=>{
+    const storedDevices = JSON.parse(localStorage.getItem("agri_devices")) || [];
+    const safeDevices = storedDevices.map((d,i)=>( {
+      id: d.sensorId || "device_"+i,
+      name: d.sensorName || "Soil Sensor "+(i+1),
+      plot: d.plot || "N/A"
+    }));
+    setDevices(safeDevices);
+
+    const initial={};
+    safeDevices.forEach(d=>{
+      initial[d.id]=Math.floor(Math.random()*30)+40;
+      db.ref("monitoring/"+d.id+"/moisture").set(initial[d.id]);
+    });
+    setMoistureData(initial);
+
+    const interval=setInterval(()=>{
+      setMoistureData(prev=>{
+        const updated={...prev};
+        Object.keys(updated).forEach(id=>{
+          // Handle watering and override
+          if((wateringRef.current[id] || overrideRef.current) && updated[id]<100){
+            updated[id] = Math.min(100, updated[id]+2);
+          } else {
+            updated[id] = Math.max(0, updated[id]-0.5);
+          }
+
+          // Auto-stop Water Now button for each device
+          if(updated[id]>=100 && wateringRef.current[id]){
+            wateringRef.current[id] = false;
+            setWatering(prevState => ({...prevState, [id]: false}));
+            db.ref("monitoring/"+id+"/history").push({
+              action:"Water Now Auto-Stopped at 100%",
+              time:new Date().toLocaleString()
+            });
+          }
+
+          db.ref("monitoring/"+id+"/moisture").set(updated[id]);
+        });
+
+        // Auto turn off manual override if any device reaches 100%
+        if(overrideRef.current && Object.values(updated).some(val=>val>=100)){
+          overrideRef.current = false;
+          const newWatering = {...wateringRef.current};
+          devices.forEach(d=>{
+            newWatering[d.id] = false;
+            wateringRef.current[d.id] = false;
+            setWatering(newWatering);
+            db.ref("monitoring/"+d.id+"/history").push({
+              action: "Manual Override Auto-Stopped at 100%",
+              time: new Date().toLocaleString()
+            });
+          });
+        }
+
+        return updated;
+      });
+    },1000);
+
+    return()=>clearInterval(interval);
+  },[]);
+
+  const handleWaterNow=(id)=>{
+    setWatering(prev=>{
+      const newState=!prev[id];
+      wateringRef.current[id] = newState;
+      db.ref("monitoring/"+id+"/history").push({
+        action:newState?"Started Water":"Stopped Water",
+        time:new Date().toLocaleString()
+      });
+      return {...prev, [id]: newState};
+    });
+  };
+
+  const handleOverride=()=>{
+    overrideRef.current = !overrideRef.current;
+    const newWatering = {};
+    devices.forEach(d=>{
+      newWatering[d.id] = overrideRef.current;
+      wateringRef.current[d.id] = overrideRef.current;
+    });
+    setWatering(newWatering);
+    devices.forEach(d=>{
+      db.ref("monitoring/"+d.id+"/history").push({
+        action: overrideRef.current?"Manual Override Started":"Manual Override Stopped",
+        time:new Date().toLocaleString()
+      });
+    });
+  };
+
+  return(
+    <div className="main-content">
+      <div className="dashboard-title">
+        <i className="fas fa-seedling"></i> Soil Moisture Monitoring
+      </div>
+
+      {/* MANUAL OVERRIDE BUTTON */}
+      <button 
+        className={`override-btn ${overrideRef.current?"active":""}`}
+        onClick={handleOverride}>
+        {overrideRef.current?"Stop Manual Irrigation":"Manual Irrigation Override"}
+      </button>
+
+      {devices.length===0 ? <p>No monitoring devices connected.</p> :
+      <div className="monitor-grid">
+        {devices.map(device=>{
+          const moisture=moistureData[device.id] || 0;
+          const temperature=Math.floor(Math.random()*8)+25;
+          return(
+            <div className="monitor-card" key={device.id}>
+              <div className="monitor-header">
+                <div className="monitor-title">
+                  <i className="fas fa-tint"></i>{device.name}
+                </div>
+              </div>
+              <div className="metric">
+                <span>Soil Moisture</span>
+                <span className="metric-value">{moisture.toFixed(0)}%</span>
+              </div>
+              <div className="metric">
+                <span>Temperature</span>
+                <span className="metric-value">{temperature}°C</span>
+              </div>
+              <div className="metric">
+                <span>Plot</span>
+                <span className="metric-value">{device.plot}</span>
+              </div>
+              <button className={`water-btn ${watering[device.id]?"active":""}`}
+                onClick={()=>handleWaterNow(device.id)}>
+                {watering[device.id]?"Stop Water":"Water Now"}
+              </button>
+              <div className="last-update">
+                Last updated: {new Date().toLocaleTimeString()}
+              </div>
+            </div>
+          );
+        })}
+      </div>}
+    </div>
+  );
+}
+
+function App(){
+  return(
+    <div className="app-container">
+      <Sidebar/>
+      <MainContent/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+
+</script>
+</body>
+</html>

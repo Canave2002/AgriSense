@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Report Logs | AgriSense</title>
+
+<!-- React + Babel -->
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+
+<!-- Firebase UMD (compat) -->
+<script src="https://www.gstatic.com/firebasejs/10.5.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.5.0/firebase-auth-compat.js"></script>
+
+<!-- FontAwesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+* {margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body {background:#f4f6f9;}
+.app-container {display:flex;height:100vh;}
+.sidebar {width:260px;background:linear-gradient(180deg,#1e5631,#2ecc71);color:white;display:flex;flex-direction:column;padding:25px 20px;box-shadow:4px 0 15px rgba(0,0,0,0.1);}
+.sidebar-header {font-size:26px;font-weight:bold;letter-spacing:2px;margin-bottom:40px;text-align:center;}
+.sidebar-menu {flex:1;}
+.menu-item {padding:15px 18px;border-radius:12px;margin-bottom:10px;cursor:pointer;transition:0.3s;display:flex;align-items:center;gap:12px;text-decoration:none;color:white;}
+.menu-item:hover {background:rgba(255,255,255,0.2);}
+.menu-item.active {background:rgba(255,255,255,0.3);}
+.account-card {display:flex;align-items:center;gap:12px;margin-top:20px;margin-bottom:15px;text-decoration:none;color:white;}
+.account-card img {width:40px;height:40px;border-radius:50%;object-fit:cover;}
+.account-name {font-weight:normal;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;}
+.logout-btn {padding:15px;border-radius:12px;border:none;cursor:pointer;font-weight:bold;background:white;color:#1e5631;transition:0.3s;}
+.logout-btn:hover {background:#ff4d4d;color:white;}
+.main-content {flex:1;padding:40px;overflow:auto;}
+.dashboard-title {font-size:28px;font-weight:bold;margin-bottom:20px;color:#1e5631;}
+
+/* Report Table Styles */
+.report-controls {display:flex;gap:15px;margin-bottom:20px;flex-wrap:wrap;}
+.report-controls input, .report-controls select {padding:8px 12px;border-radius:8px;border:1px solid #ccc;flex:1;min-width:150px;}
+.report-table {width:100%;border-collapse:collapse;background:white;border-radius:12px;overflow:hidden;box-shadow:0 10px 25px rgba(0,0,0,0.05);}
+.report-table th, .report-table td {padding:12px 15px;text-align:left;font-size:14px;border-bottom:1px solid #f0f0f0;}
+.report-table th {background:#2ecc71;color:white;font-weight:600;}
+.report-table tr:nth-child(even) {background:#f9f9f9;}
+.status-badge {padding:4px 10px;border-radius:12px;color:white;font-weight:bold;font-size:12px;text-transform:uppercase;}
+.status-good {background:#27ae60;}
+.status-warning {background:#f39c12;}
+.status-critical {background:#e74c3c;}
+.print-btn {padding:5px 10px;border:none;background:#3498db;color:white;border-radius:8px;cursor:pointer;transition:0.3s;}
+.print-btn:hover {background:#2980b9;}
+.empty-state {padding:30px;text-align:center;color:#7a8b84;font-size:14px;font-style:italic;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const firebaseConfig = {
+  apiKey: "AIzaSyCNuLQ-axS1vJPSpRNl9kkzAvdwSjtrHCM",
+  authDomain: "agrisense-496aa.firebaseapp.com",
+  projectId: "agrisense-496aa",
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+
+// ===== Sidebar Component =====
+function Sidebar({active}) {
+  const [userName,setUserName]=React.useState(localStorage.getItem("userName")||"");
+  const [userAvatar,setUserAvatar]=React.useState(localStorage.getItem("profilePic")||"https://via.placeholder.com/40");
+  
+  React.useEffect(()=>{ 
+    auth.onAuthStateChanged(user=>{
+      if(user){
+        setUserName(localStorage.getItem("userName") || user.displayName || user.email.split("@")[0]);
+        setUserAvatar(localStorage.getItem("profilePic") || user.photoURL || "https://via.placeholder.com/40");
+      } else window.location.href="login.html";
+    });
+  },[]);
+  
+  const handleLogout=()=>{ if(confirm("Logout?")) auth.signOut().then(()=>window.location.href="login.html"); };
+  
+  return(
+    <div className="sidebar">
+      <div className="sidebar-header">AGRISENSE</div>
+      <div className="sidebar-menu">
+        <a href="index.html" className={`menu-item ${active==='dashboard'?'active':''}`}><i className="fas fa-chart-line"></i> Dashboard</a>
+        <a href="farm_monitoring.html" className={`menu-item ${active==='farm_monitoring'?'active':''}`}><i className="fas fa-seedling"></i> Farm Monitoring</a>
+        <a href="add_device.html" className={`menu-item ${active==='device_management'?'active':''}`}><i className="fas fa-plus-square"></i> Device Management</a>
+        <a href="report_logs.html" className={`menu-item ${active==='report_logs'?'active':''}`}><i className="fas fa-file-alt"></i> Report Logs</a>
+        <a href="account.html" className="menu-item"><i className="fas fa-user"></i> Account</a>
+      </div>
+      <a href="account.html" className="account-card">
+        <img src={userAvatar} alt="User Avatar"/>
+        <div className="account-name">{userName}</div>
+      </a>
+      <button className="logout-btn" onClick={handleLogout}><i className="fas fa-sign-out-alt"></i> Logout</button>
+    </div>
+  );
+}
+
+// ===== Main Content Component =====
+function MainContent() {
+  const [logs,setLogs]=React.useState([]);
+  const [search,setSearch]=React.useState("");
+  const [filterStatus,setFilterStatus]=React.useState("all");
+
+  React.useEffect(()=>{
+    const storedLogs = JSON.parse(localStorage.getItem("irrigation_history")) || [];
+    const logsWithStatus = storedLogs.map(l=>{
+      let status = l.action.toLowerCase().includes("start") ? "warning" : "good";
+      return {...l, status, time: l.time || new Date().toLocaleString()};
+    });
+    setLogs(logsWithStatus.reverse());
+  },[]);
+
+  const filteredLogs = logs.filter(l=>{
+    const matchesSearch = search === "" || l.device.toLowerCase().includes(search.toLowerCase()) || l.plot.toLowerCase().includes(search.toLowerCase());
+    const matchesStatus = filterStatus==="all" || l.status===filterStatus;
+    return matchesSearch && matchesStatus;
+  });
+
+  // Print specific log with AgriSense header + seeding icon
+  const printLog = (log) => {
+    const printContent = `
+      <html>
+        <head>
+          <title>AgriSense Report</title>
+          <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+          <style>
+            body{font-family:'Poppins',sans-serif;padding:30px;}
+            .header{display:flex;align-items:center;gap:10px;margin-bottom:30px;}
+            .header i{color:#27ae60;font-size:28px;}
+            .header h1{font-size:24px;color:#1e5631;}
+            table{width:100%;border-collapse:collapse;margin-top:20px;font-size:16px;}
+            th,td{padding:12px;border:1px solid #ccc;text-align:left;}
+            th{background:#2ecc71;color:white;}
+            td{background:#f9f9f9;}
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <i class="fas fa-seedling"></i>
+            <h1>AgriSense Report</h1>
+          </div>
+          <table>
+            <tr><th>Device</th><td>${log.device}</td></tr>
+            <tr><th>Plot</th><td>${log.plot}</td></tr>
+            <tr><th>Action</th><td>${log.action}</td></tr>
+            <tr><th>Status</th><td>${log.action.includes("Start") ? "Active" : "Stopped"}</td></tr>
+            <tr><th>Timestamp</th><td>${log.time}</td></tr>
+          </table>
+        </body>
+      </html>
+    `;
+    const printWindow = window.open('', '', 'width=700,height=600');
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.print();
+  };
+
+  return(
+    <div className="main-content">
+      <div className="dashboard-title"><i className="fas fa-file-alt"></i> Report Logs</div>
+
+      <div className="report-controls">
+        <input type="text" placeholder="Search device/plot..." value={search} onChange={e=>setSearch(e.target.value)} />
+        <select value={filterStatus} onChange={e=>setFilterStatus(e.target.value)}>
+          <option value="all">All Status</option>
+          <option value="good">Good (Stopped)</option>
+          <option value="warning">Active (Started)</option>
+        </select>
+      </div>
+
+      {filteredLogs.length === 0 ? (
+        <div className="empty-state">No logs found.</div>
+      ) : (
+        <table className="report-table">
+          <thead>
+            <tr>
+              <th>Device</th>
+              <th>Plot</th>
+              <th>Action</th>
+              <th>Status</th>
+              <th>Timestamp</th>
+              <th>Print</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredLogs.map((log,index)=>(
+              <tr key={index}>
+                <td>{log.device}</td>
+                <td>{log.plot}</td>
+                <td>{log.action}</td>
+                <td><span className={`status-badge status-${log.status}`}>{log.action.includes("Start") ? "Active" : "Stopped"}</span></td>
+                <td>{log.time}</td>
+                <td><button className="print-btn" onClick={()=>printLog(log)}><i className="fas fa-print"></i> Print</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+// ===== App Component =====
+function App() {
+  return(
+    <div className="app-container">
+      <Sidebar active="report_logs"/>
+      <MainContent/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
